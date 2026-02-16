@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>本地倒计时管理器</title>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --danger-color: #e74c3c;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+        }
+
+        h1 { margin-top: 0; color: var(--primary-color); }
+
+        /* 隐藏类 */
+        .hidden { display: none !important; }
+
+        /* 设置界面样式 */
+        .input-group {
+            margin: 2rem 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        input[type="datetime-local"] {
+            padding: 12px;
+            font-size: 1.2rem;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            outline: none;
+        }
+
+        input[type="datetime-local"]:focus {
+            border-color: var(--primary-color);
+        }
+
+        /* 倒计时主界面样式 */
+        .timer-display {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin: 2rem 0;
+        }
+
+        .time-unit {
+            background: #f0f3f5;
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .time-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            display: block;
+            color: var(--primary-color);
+        }
+
+        .time-label {
+            font-size: 0.9rem;
+            color: #777;
+        }
+
+        .expired .time-value { color: var(--danger-color); }
+
+        /* 按钮组样式 */
+        .btn {
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.3s;
+        }
+
+        .btn-primary { background: var(--primary-color); color: white; width: 100%; font-size: 1.2rem; }
+        .btn-primary:hover { background: #2980b9; }
+
+        .btn-danger { background: transparent; color: var(--danger-color); border: 1px solid var(--danger-color); margin-top: 20px; }
+        .btn-danger:hover { background: var(--danger-color); color: white; }
+
+        .controls-area {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .btn-adjust {
+            background: #e1e8eb;
+            color: #333;
+            padding: 8px;
+            font-size: 0.9rem;
+        }
+        .btn-adjust:hover { background: #d0d9dd; }
+
+        @media (max-width: 480px) {
+            .timer-display { grid-template-columns: repeat(2, 1fr); }
+            .time-value { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- 界面1：设置时间 -->
+    <div id="setup-view">
+        <h1>设置目标时间</h1>
+        <p>请选择倒计时结束的日期和时间</p>
+        <div class="input-group">
+            <input type="datetime-local" id="target-picker">
+            <button class="btn btn-primary" onclick="startNewTimer()">开始倒计时</button>
+        </div>
+    </div>
+
+    <!-- 界面2：倒计时显示 -->
+    <div id="timer-view" class="hidden">
+        <h1>倒计时</h1>
+        
+        <div class="timer-display" id="display-container">
+            <div class="time-unit">
+                <span class="time-value" id="d-val">00</span>
+                <span class="time-label">天</span>
+            </div>
+            <div class="time-unit">
+                <span class="time-value" id="h-val">00</span>
+                <span class="time-label">时</span>
+            </div>
+            <div class="time-unit">
+                <span class="time-value" id="m-val">00</span>
+                <span class="time-label">分</span>
+            </div>
+            <div class="time-unit">
+                <span class="time-value" id="s-val">00</span>
+                <span class="time-label">秒</span>
+            </div>
+        </div>
+
+        <!-- 调整时间控制区 -->
+        <div class="controls-area">
+            <div class="control-group">
+                <button class="btn btn-adjust" onclick="adjustTime('d', 1)">+1 天</button>
+                <button class="btn btn-adjust" onclick="adjustTime('d', -1)">-1 天</button>
+            </div>
+            <div class="control-group">
+                <button class="btn btn-adjust" onclick="adjustTime('h', 1)">+1 小时</button>
+                <button class="btn btn-adjust" onclick="adjustTime('h', -1)">-1 小时</button>
+            </div>
+            <div class="control-group">
+                <button class="btn btn-adjust" onclick="adjustTime('m', 10)">+10 分</button>
+                <button class="btn btn-adjust" onclick="adjustTime('m', -10)">-10 分</button>
+            </div>
+        </div>
+
+        <button class="btn btn-danger" onclick="resetTimer()">重置 / 重新设置</button>
+    </div>
+</div>
+
+<script>
+    // 定义本地存储的 Key
+    const STORAGE_KEY = 'my_countdown_target';
+    let countdownInterval;
+    let targetTimestamp = null;
+
+    // 页面加载时初始化
+    window.onload = function() {
+        const savedTime = localStorage.getItem(STORAGE_KEY);
+        
+        if (savedTime) {
+            // 如果有存储的时间，直接进入倒计时界面
+            targetTimestamp = parseInt(savedTime);
+            switchView('timer');
+            startInterval();
+        } else {
+            // 否则显示设置界面
+            setDefaultPickerTime();
+            switchView('setup');
+        }
+    };
+
+    // 切换界面显示
+    function switchView(viewName) {
+        const setupView = document.getElementById('setup-view');
+        const timerView = document.getElementById('timer-view');
+        
+        if (viewName === 'setup') {
+            setupView.classList.remove('hidden');
+            timerView.classList.add('hidden');
+        } else {
+            setupView.classList.add('hidden');
+            timerView.classList.remove('hidden');
+        }
+    }
+
+    // 设置日期选择器的默认值为当前时间 + 1小时
+    function setDefaultPickerTime() {
+        const now = new Date();
+        now.setMinutes(now.getMinutes() - now.getTimezoneOffset() + 60); // 处理时区并加1小时
+        document.getElementById('target-picker').value = now.toISOString().slice(0, 16);
+    }
+
+    // 开始新倒计时（从设置界面点击开始）
+    function startNewTimer() {
+        const pickerValue = document.getElementById('target-picker').value;
+        if (!pickerValue) return alert("请选择有效的时间");
+
+        const targetDate = new Date(pickerValue);
+        targetTimestamp = targetDate.getTime();
+
+        // 保存到本地
+        localStorage.setItem(STORAGE_KEY, targetTimestamp);
+        
+        switchView('timer');
+        startInterval();
+    }
+
+    // 核心倒计时逻辑
+    function startInterval() {
+        // 先运行一次避免延迟
+        updateDisplay();
+        
+        if (countdownInterval) clearInterval(countdownInterval);
+        
+        countdownInterval = setInterval(() => {
+            updateDisplay();
+        }, 1000);
+    }
+
+    // 更新 DOM 显示
+    function updateDisplay() {
+        const now = new Date().getTime();
+        let distance = targetTimestamp - now;
+
+        const container = document.getElementById('display-container');
+        
+        // 如果时间到了 (变为负数)，这里选择显示负数（表示超时多久），也可以选择停在0
+        if (distance < 0) {
+            container.classList.add('expired');
+            // 如果想要超时显示为 00 00 00 00，取消下面注释并 return
+            /* 
+            document.getElementById('d-val').innerText = "00";
+            document.getElementById('h-val').innerText = "00";
+            document.getElementById('m-val').innerText = "00";
+            document.getElementById('s-val').innerText = "00";
+            return; 
+            */
+            // 取绝对值用于显示超时时长
+            distance = Math.abs(distance);
+        } else {
+            container.classList.remove('expired');
+        }
+
+        const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+        document.getElementById('d-val').innerText = padZero(days);
+        document.getElementById('h-val').innerText = padZero(hours);
+        document.getElementById('m-val').innerText = padZero(minutes);
+        document.getElementById('s-val').innerText = padZero(seconds);
+    }
+
+    function padZero(num) {
+        return num < 10 ? '0' + num : num;
+    }
+
+    // 调整时间功能 (增加或减少)
+    function adjustTime(unit, amount) {
+        if (!targetTimestamp) return;
+
+        let msToAdd = 0;
+        switch(unit) {
+            case 'd': msToAdd = amount * 24 * 60 * 60 * 1000; break;
+            case 'h': msToAdd = amount * 60 * 60 * 1000; break;
+            case 'm': msToAdd = amount * 60 * 1000; break;
+        }
+
+        targetTimestamp += msToAdd;
+        
+        // 更新本地存储
+        localStorage.setItem(STORAGE_KEY, targetTimestamp);
+        
+        // 立即刷新显示
+        updateDisplay();
+    }
+
+    // 重置功能
+    function resetTimer() {
+        if(confirm('确定要重置计时器吗？当前进度将丢失。')) {
+            localStorage.removeItem(STORAGE_KEY);
+            clearInterval(countdownInterval);
+            targetTimestamp = null;
+            setDefaultPickerTime();
+            switchView('setup');
+        }
+    }
+</script>
+
+</body>
+</html>
